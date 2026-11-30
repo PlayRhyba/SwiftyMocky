@@ -4,6 +4,12 @@ All changes to SwiftyMocky project will be documented in this file.
 
 -----
 
+## __Unreleased__
+
+#### Added:
+* Protocols with associated types are mocked without annotations: generic parameters and their constraints are read from the declaration. Primary associated types (`protocol Mapable<Input, Output>`) come first, in their declared order, so `protocol FetchUseCaseSpec<Payload>: Sendable { associatedtype Payload: Decodable & Equatable & Sendable }` produces `public final class FetchUseCaseSpecMock<Payload: Decodable & Equatable & Sendable>: FetchUseCaseSpec, Mock, @unchecked Sendable`. Associated types inherited from parent protocols are included; `where Entity: P` adds a constraint and `where Entity == X` adds `typealias Entity = X` to the mock
+* `associatedtype` annotations still take precedence and generate the same code as before
+
 ## __4.4.0__ / 2026
 
 #### Changed:

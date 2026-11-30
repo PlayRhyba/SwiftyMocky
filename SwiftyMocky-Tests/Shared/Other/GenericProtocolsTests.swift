@@ -98,4 +98,55 @@ class GenericProtocolsTests: XCTestCase {
         XCTAssertFalse(mock.methodWithType(t: array1))
         XCTAssertTrue(mock.methodWithType(t: array2))
     }
+
+    // MARK: - Associated types without annotations
+
+    private struct FetchError: Error {}
+
+    func test_primary_associated_type_sendable_protocol() async throws {
+        let mock = FetchUseCaseSpecMock<String>()
+
+        Given(mock, .value(getter: nil, "payload"))
+        XCTAssertNil(mock.value)
+        XCTAssertEqual(mock.value, "payload")
+        Verify(mock, 2, .value)
+
+        // Used through the protocol, so the synchronous mock satisfies the `async` requirement
+        let useCase: any FetchUseCaseSpec<String> = mock
+        try await useCase.fetch()
+
+        Given(mock, .fetch(willThrow: FetchError()))
+        do {
+            try await useCase.fetch()
+            XCTFail("fetch should throw")
+        } catch is FetchError {}
+
+        Verify(mock, 2, .fetch())
+    }
+
+    func test_multiple_primary_associated_types() {
+        let mock = MapableMock<Int, String>()
+
+        Given(mock, .map(.value(1), willReturn: "one"))
+        Given(mock, .map(.any, willReturn: "many"))
+
+        XCTAssertEqual(mock.map(1), "one")
+        XCTAssertEqual(mock.map(2), "many")
+
+        Verify(mock, 1, .map(.value(1)))
+        Verify(mock, 2, .map(.any))
+    }
+
+    func test_associated_type_without_annotation() {
+        let mock = ItemStoringMock<String>()
+
+        Given(mock, .store(.value("a"), willReturn: true))
+        Given(mock, .store(.any, willReturn: false))
+
+        XCTAssertTrue(mock.store("a"))
+        XCTAssertFalse(mock.store("b"))
+
+        Verify(mock, 1, .store(.value("a")))
+        Verify(mock, 1, .store(.value("b")))
+    }
 }

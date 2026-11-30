@@ -8,7 +8,7 @@ We support generic constrained methods in protocols definition, so something lik
 
 ```swift
 //sourcery: AutoMockable
-public protocol HistorySectionMapperType: class {
+public protocol HistorySectionMapperType: AnyObject {
     func map<T: DateSortable>(_ items: [T]) ->  [(key: String, items: [T])]
 }
 ```
@@ -28,7 +28,7 @@ We support generic subscript, but for now they need to annotated manually, like 
 
 ```swift
 //sourcery: AutoMockable
-public protocol ProtocolWithGenericSubscript: class {
+public protocol ProtocolWithGenericSubscript: AnyObject {
     //sourcery: associatedtype = "T: Sequence"
     subscript<T: Sequence>(_ items: [T]) -> Int where T.Element: Equatable { get set }
 }
@@ -40,7 +40,51 @@ Please have in mind, that generic methods are problematic in a lot of cases, so 
 
 ## Protocols with associated types
 
-We are also supporting protocols with associated types (mock will be generated as generic class), but that requires some aditional manuall annotations:
+Protocols with associated types are mocked as generic classes, with one generic parameter per associated type. No annotations are needed: the generic parameters and their constraints come from the protocol declaration. Primary associated types come first, in the order they are listed in `protocol P<A, B>`; the other associated types follow in declaration order.
+
+```swift
+//sourcery: AutoMockable
+public protocol FetchUseCaseSpec<Payload>: Sendable {
+    associatedtype Payload: Decodable & Equatable & Sendable
+
+    var value: Payload? { get }
+
+    func fetch() async throws
+}
+
+//sourcery: AutoMockable
+public protocol Mapable<Input, Output> {
+    associatedtype Input
+    associatedtype Output
+
+    func map(_ input: Input) -> Output
+}
+
+//sourcery: AutoMockable
+protocol ProtocolWithWhereAfterDefinition {
+    associatedtype T: Sequence where T.Element: Equatable
+
+    func methodWithType(t: T) -> Bool
+}
+```
+
+Definitions above will produce:
+
+```swift
+public final class FetchUseCaseSpecMock<Payload: Decodable & Equatable & Sendable>: FetchUseCaseSpec, Mock, @unchecked Sendable {
+open class MapableMock<Input, Output>: Mapable, Mock {
+open class ProtocolWithWhereAfterDefinitionMock<T: Sequence>: ProtocolWithWhereAfterDefinition, Mock where T.Element: Equatable {
+```
+
+Use them with concrete types, like `MapableMock<Int, String>()`.
+
+Associated types inherited from another protocol are handled too. Constraints that the protocol adds (`protocol P: Repository where Entity: EntityProtocol`) become constraints of the generic parameter, and associated types fixed to a concrete type (`where Entity == SomeObject`) become a `typealias` in the mock instead of a generic parameter.
+
+> Generic classes cannot have static stored properties, so protocols with associated types **and** static members cannot be mocked.
+
+### Overriding with annotations
+
+You can still declare the generic parameters explicitly with `associatedtype` annotations. When present, they replace what is read from the declaration:
 
 ```swift
 //sourcery: AutoMockable
@@ -57,23 +101,18 @@ protocol AVeryAssociatedProtocol {
 Definition above will produce:
 
 ```swift
-class AVeryAssociatedProtocolMock<TypeT1,TypeT2>: AVeryAssociatedProtocol, Mock where TypeT1: Sequence, TypeT2: Comparable, TypeT2: EmptyProtocol {
-
-	typealias T1 = TypeT1
-	typealias T2 = TypeT2
-
-// ...
+open class AVeryAssociatedProtocolMock<T1,T2>: AVeryAssociatedProtocol, Mock where T1: Sequence, T2: Comparable, T2: EmptyProtocol {
 ```
 
 ## Generic Protocols constrained to type
 
-In some scenarios, you might end up defining protocol "inheriting" from generic protocol and constraining it to some specific type. You can use **typealias** annotations to resolve this scenario. Consider following example:
+In some scenarios, you might end up defining protocol "inheriting" from generic protocol and constraining it to some specific type:
 
 ```swift
 protocol SomeObjectRepository: Repository where Entity == SomeObject { }
 
 protocol Repository {
-    associatedType Entity: EntityType
+    associatedtype Entity: EntityType
 
     func store(_ entity: Entity)
     func getEntity(id: String) -> Entity
@@ -84,12 +123,10 @@ protocol EntityType {
 }
 ```
 
-In order to generate valid mock, you need to define what `Entity` is for `SomeObjectRepository`. You can do it by "annotating" typealias:
+The mock of `SomeObjectRepository` gets `typealias Entity = SomeObject` automatically. You can also set it explicitly (for example, to use a different type) with a **typealias** annotation:
 
 ```swift
 //sourcery: AutoMockable
 //sourcery: typealias = "Entity = SomeObject"
 protocol SomeObjectRepository: Repository where Entity == SomeObject { }
 ```
-
-That would result in generating valid mock.

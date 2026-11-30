@@ -5833,6 +5833,240 @@ open class FailsWithUntaggedMock: FailsWithUntagged, Mock {
     }
 }
 
+// MARK: - FetchUseCaseSpec
+
+public final class FetchUseCaseSpecMock<Payload: Decodable & Equatable & Sendable>: FetchUseCaseSpec, Mock, @unchecked Sendable {
+    public init(sequencing sequencingPolicy: SequencingPolicy = .lastWrittenResolvedFirst, stubbing stubbingPolicy: StubbingPolicy = .wrap, file: StaticString = #filePath, line: UInt = #line) {
+        SwiftyMockyTestObserver.setup()
+        state.withValue { state in
+            state.sequencingPolicy = sequencingPolicy
+            state.stubbingPolicy = stubbingPolicy
+            state.file = file
+            state.line = line
+        }
+    }
+
+    /// [Internal] All mutable mock state. Only reachable through `state`, which is lock-protected.
+    private struct MockState {
+        var matcher: Matcher = Matcher.default
+        var stubbingPolicy: StubbingPolicy = .wrap
+        var sequencingPolicy: SequencingPolicy = .lastWrittenResolvedFirst
+        var invocations: [MethodType] = []
+        var methodReturnValues: [Given] = []
+        var methodPerformValues: [Perform] = []
+        var file: StaticString?
+        var line: UInt?
+        var __p_value: (Payload)?
+    }
+    private let state = LockedValue(MockState())
+
+    var matcher: Matcher {
+        get { state.withValue { $0.matcher } }
+        set { state.withValue { $0.matcher = newValue } }
+    }
+    var stubbingPolicy: StubbingPolicy {
+        get { state.withValue { $0.stubbingPolicy } }
+        set { state.withValue { $0.stubbingPolicy = newValue } }
+    }
+    var sequencingPolicy: SequencingPolicy {
+        get { state.withValue { $0.sequencingPolicy } }
+        set { state.withValue { $0.sequencingPolicy = newValue } }
+    }
+
+    public typealias PropertyStub = Given
+    public typealias MethodStub = Given
+    public typealias SubscriptStub = Given
+
+    /// Convenience method - call setupMock() to extend debug information when failure occurs
+    public func setupMock(file: StaticString = #filePath, line: UInt = #line) {
+        state.withValue { state in
+            state.file = file
+            state.line = line
+        }
+    }
+
+    /// Clear mock internals. You can specify what to reset (invocations aka verify, givens or performs) or leave it empty to clear all mock internals
+    public func resetMock(_ scopes: MockScope...) {
+        let scopes: [MockScope] = scopes.isEmpty ? [.invocation, .given, .perform] : scopes
+        state.withValue { state in
+            if scopes.contains(.invocation) { state.invocations = [] }
+            if scopes.contains(.given) { state.methodReturnValues = [] }
+            if scopes.contains(.perform) { state.methodPerformValues = [] }
+        }
+    }
+
+    public var value: Payload? {
+		get {	addInvocation(.p_value_get); return state.withValue { $0.__p_value } ?? optionalGivenGetterValue(.p_value_get, "FetchUseCaseSpecMock - stub value for value was not defined") }
+	}
+
+
+
+
+
+    public final func fetch() throws {
+        addInvocation(.m_fetch)
+		let perform = methodPerformValue(.m_fetch) as? () -> Void
+		perform?()
+		do {
+		    _ = try methodReturnValue(.m_fetch).casted() as Void
+		} catch MockError.notStubbed {
+			// do nothing
+		} catch {
+		    throw error
+		}
+    }
+
+
+    fileprivate enum MethodType {
+        case m_fetch
+        case p_value_get
+
+        static func compareParameters(lhs: MethodType, rhs: MethodType, matcher: Matcher) -> Matcher.ComparisonResult {
+            switch (lhs, rhs) {
+            case (.m_fetch, .m_fetch): return .match
+            case (.p_value_get,.p_value_get): return Matcher.ComparisonResult.match
+            default: return .none
+            }
+        }
+
+        func intValue() -> Int {
+            switch self {
+            case .m_fetch: return 0
+            case .p_value_get: return 0
+            }
+        }
+        func assertionName() -> String {
+            switch self {
+            case .m_fetch: return ".fetch()"
+            case .p_value_get: return "[get] .value"
+            }
+        }
+    }
+
+    open class Given: StubbedMethod {
+        fileprivate var method: MethodType
+
+        private init(method: MethodType, products: [StubProduct]) {
+            self.method = method
+            super.init(products)
+        }
+
+        public static func value(getter defaultValue: Payload?...) -> PropertyStub {
+            return Given(method: .p_value_get, products: defaultValue.map({ StubProduct.return($0 as Any) }))
+        }
+
+        public static func fetch(willThrow: any Error...) -> MethodStub {
+            return Given(method: .m_fetch, products: willThrow.map({ StubProduct.throw($0) }))
+        }
+        public static func fetch(willProduce: (StubberThrows<Void>) -> Void) -> MethodStub {
+            let willThrow: [any Error] = []
+			let given: Given = { return Given(method: .m_fetch, products: willThrow.map({ StubProduct.throw($0) })) }()
+			let stubber = given.stubThrows(for: (Void).self)
+			willProduce(stubber)
+			return given
+        }
+    }
+
+    public struct Verify {
+        fileprivate var method: MethodType
+
+        public static func fetch() -> Verify { return Verify(method: .m_fetch)}
+        public static var value: Verify { return Verify(method: .p_value_get) }
+    }
+
+    public struct Perform {
+        fileprivate var method: MethodType
+        var performs: Any
+
+        public static func fetch(perform: @escaping () -> Void) -> Perform {
+            return Perform(method: .m_fetch, performs: perform)
+        }
+    }
+
+    public func given(_ method: Given) {
+        state.withValue { $0.methodReturnValues.append(method) }
+    }
+
+    public func perform(_ method: Perform) {
+        state.withValue { state in
+            state.methodPerformValues.append(method)
+            state.methodPerformValues.sort { $0.method.intValue() < $1.method.intValue() }
+        }
+    }
+
+    public func verify(_ method: Verify, count: Count = Count.moreOrEqual(to: 1), file: StaticString = #filePath, line: UInt = #line) {
+        let fullMatches = matchingCalls(method, file: file, line: line)
+        let success = count.matches(fullMatches)
+        let assertionName = method.method.assertionName()
+        let feedback: String = {
+            guard !success else { return "" }
+            let (invocations, matcher) = state.withValue { ($0.invocations, $0.matcher) }
+            return Utils.closestCallsMessage(
+                for: invocations.map { invocation in
+                    matcher.set(file: file, line: line)
+                    defer { matcher.clearFileAndLine() }
+                    return MethodType.compareParameters(lhs: invocation, rhs: method.method, matcher: matcher)
+                },
+                name: assertionName
+            )
+        }()
+        MockyAssert(success, "Expected: \(count) invocations of `\(assertionName)`, but was: \(fullMatches).\(feedback)", file: file, line: line)
+    }
+
+    private func addInvocation(_ call: MethodType) {
+        state.withValue { $0.invocations.append(call) }
+    }
+    /// Parameters are matched outside the lock (matchers may run user closures);
+    /// the matching stub is then picked and advanced under it.
+    private func methodReturnValue(_ method: MethodType) throws -> StubProduct {
+        let (candidates, matcher, stubbingPolicy, file, line) = state.withValue { state in
+            (state.sequencingPolicy.sorted(state.methodReturnValues, by: { $0.method.intValue() > $1.method.intValue() }).filter { $0.isValid }, state.matcher, state.stubbingPolicy, state.file, state.line)
+        }
+        matcher.set(file: file, line: line)
+        defer { matcher.clearFileAndLine() }
+        for candidate in candidates where MethodType.compareParameters(lhs: candidate.method, rhs: method, matcher: matcher).isFullMatch {
+            let product = state.withValue { _ in candidate.isValid ? candidate.getProduct(policy: stubbingPolicy) : nil }
+            if let product { return product }
+        }
+        throw MockError.notStubbed
+    }
+    private func methodPerformValue(_ method: MethodType) -> Any? {
+        let (performs, matcher, file, line) = state.withValue { ($0.methodPerformValues, $0.matcher, $0.file, $0.line) }
+        matcher.set(file: file, line: line)
+        defer { matcher.clearFileAndLine() }
+        return performs.reversed().first { MethodType.compareParameters(lhs: $0.method, rhs: method, matcher: matcher).isFullMatch }?.performs
+    }
+    private func matchingCalls(_ method: MethodType, file: StaticString?, line: UInt?) -> [MethodType] {
+        let (invocations, matcher, mockFile, mockLine) = state.withValue { ($0.invocations, $0.matcher, $0.file, $0.line) }
+        matcher.set(file: file ?? mockFile, line: line ?? mockLine)
+        defer { matcher.clearFileAndLine() }
+        return invocations.filter { MethodType.compareParameters(lhs: $0, rhs: method, matcher: matcher).isFullMatch }
+    }
+    private func matchingCalls(_ method: Verify, file: StaticString?, line: UInt?) -> Int {
+        return matchingCalls(method.method, file: file, line: line).count
+    }
+    private func givenGetterValue<Value>(_ method: MethodType, _ message: String) -> Value {
+        do {
+            return try methodReturnValue(method).casted()
+        } catch {
+            onFatalFailure(message)
+            Failure(message)
+        }
+    }
+    private func optionalGivenGetterValue<Value>(_ method: MethodType, _ message: String) -> Value? {
+        do {
+            return try methodReturnValue(method).casted()
+        } catch {
+            return nil
+        }
+    }
+    private func onFatalFailure(_ message: String) {
+        let (file, line) = state.withValue { ($0.file, $0.line) }
+        guard let file, let line else { return } // Let if fail if cannot handle gratefully
+        SwiftyMockyTestObserver.handleFatalError(message: message, file: file, line: line)
+    }
+}
+
 // MARK: - Fetcher
 
 open class FetcherMock: Fetcher, Mock {
@@ -6941,6 +7175,454 @@ open class InoutProtocolMock: InoutProtocol, Mock {
         }
         public static func genericInOutClosure<T>(closure: Parameter<(inout T) -> Void>, perform: @escaping ((inout T) -> Void) -> Void) -> Perform {
             return Perform(method: .m_genericInOutClosure__closure_closure(`closure`.wrapAsGeneric()), performs: perform)
+        }
+    }
+
+    public func given(_ method: Given) {
+        state.withValue { $0.methodReturnValues.append(method) }
+    }
+
+    public func perform(_ method: Perform) {
+        state.withValue { state in
+            state.methodPerformValues.append(method)
+            state.methodPerformValues.sort { $0.method.intValue() < $1.method.intValue() }
+        }
+    }
+
+    public func verify(_ method: Verify, count: Count = Count.moreOrEqual(to: 1), file: StaticString = #filePath, line: UInt = #line) {
+        let fullMatches = matchingCalls(method, file: file, line: line)
+        let success = count.matches(fullMatches)
+        let assertionName = method.method.assertionName()
+        let feedback: String = {
+            guard !success else { return "" }
+            let (invocations, matcher) = state.withValue { ($0.invocations, $0.matcher) }
+            return Utils.closestCallsMessage(
+                for: invocations.map { invocation in
+                    matcher.set(file: file, line: line)
+                    defer { matcher.clearFileAndLine() }
+                    return MethodType.compareParameters(lhs: invocation, rhs: method.method, matcher: matcher)
+                },
+                name: assertionName
+            )
+        }()
+        MockyAssert(success, "Expected: \(count) invocations of `\(assertionName)`, but was: \(fullMatches).\(feedback)", file: file, line: line)
+    }
+
+    private func addInvocation(_ call: MethodType) {
+        state.withValue { $0.invocations.append(call) }
+    }
+    /// Parameters are matched outside the lock (matchers may run user closures);
+    /// the matching stub is then picked and advanced under it.
+    private func methodReturnValue(_ method: MethodType) throws -> StubProduct {
+        let (candidates, matcher, stubbingPolicy, file, line) = state.withValue { state in
+            (state.sequencingPolicy.sorted(state.methodReturnValues, by: { $0.method.intValue() > $1.method.intValue() }).filter { $0.isValid }, state.matcher, state.stubbingPolicy, state.file, state.line)
+        }
+        matcher.set(file: file, line: line)
+        defer { matcher.clearFileAndLine() }
+        for candidate in candidates where MethodType.compareParameters(lhs: candidate.method, rhs: method, matcher: matcher).isFullMatch {
+            let product = state.withValue { _ in candidate.isValid ? candidate.getProduct(policy: stubbingPolicy) : nil }
+            if let product { return product }
+        }
+        throw MockError.notStubbed
+    }
+    private func methodPerformValue(_ method: MethodType) -> Any? {
+        let (performs, matcher, file, line) = state.withValue { ($0.methodPerformValues, $0.matcher, $0.file, $0.line) }
+        matcher.set(file: file, line: line)
+        defer { matcher.clearFileAndLine() }
+        return performs.reversed().first { MethodType.compareParameters(lhs: $0.method, rhs: method, matcher: matcher).isFullMatch }?.performs
+    }
+    private func matchingCalls(_ method: MethodType, file: StaticString?, line: UInt?) -> [MethodType] {
+        let (invocations, matcher, mockFile, mockLine) = state.withValue { ($0.invocations, $0.matcher, $0.file, $0.line) }
+        matcher.set(file: file ?? mockFile, line: line ?? mockLine)
+        defer { matcher.clearFileAndLine() }
+        return invocations.filter { MethodType.compareParameters(lhs: $0, rhs: method, matcher: matcher).isFullMatch }
+    }
+    private func matchingCalls(_ method: Verify, file: StaticString?, line: UInt?) -> Int {
+        return matchingCalls(method.method, file: file, line: line).count
+    }
+    private func givenGetterValue<Value>(_ method: MethodType, _ message: String) -> Value {
+        do {
+            return try methodReturnValue(method).casted()
+        } catch {
+            onFatalFailure(message)
+            Failure(message)
+        }
+    }
+    private func optionalGivenGetterValue<Value>(_ method: MethodType, _ message: String) -> Value? {
+        do {
+            return try methodReturnValue(method).casted()
+        } catch {
+            return nil
+        }
+    }
+    private func onFatalFailure(_ message: String) {
+        let (file, line) = state.withValue { ($0.file, $0.line) }
+        guard let file, let line else { return } // Let if fail if cannot handle gratefully
+        SwiftyMockyTestObserver.handleFatalError(message: message, file: file, line: line)
+    }
+}
+
+// MARK: - ItemStoring
+
+open class ItemStoringMock<Item: Hashable>: ItemStoring, Mock {
+    public init(sequencing sequencingPolicy: SequencingPolicy = .lastWrittenResolvedFirst, stubbing stubbingPolicy: StubbingPolicy = .wrap, file: StaticString = #filePath, line: UInt = #line) {
+        SwiftyMockyTestObserver.setup()
+        state.withValue { state in
+            state.sequencingPolicy = sequencingPolicy
+            state.stubbingPolicy = stubbingPolicy
+            state.file = file
+            state.line = line
+        }
+    }
+
+    /// [Internal] All mutable mock state. Only reachable through `state`, which is lock-protected.
+    private struct MockState {
+        var matcher: Matcher = Matcher.default
+        var stubbingPolicy: StubbingPolicy = .wrap
+        var sequencingPolicy: SequencingPolicy = .lastWrittenResolvedFirst
+        var invocations: [MethodType] = []
+        var methodReturnValues: [Given] = []
+        var methodPerformValues: [Perform] = []
+        var file: StaticString?
+        var line: UInt?
+    }
+    private let state = LockedValue(MockState())
+
+    var matcher: Matcher {
+        get { state.withValue { $0.matcher } }
+        set { state.withValue { $0.matcher = newValue } }
+    }
+    var stubbingPolicy: StubbingPolicy {
+        get { state.withValue { $0.stubbingPolicy } }
+        set { state.withValue { $0.stubbingPolicy = newValue } }
+    }
+    var sequencingPolicy: SequencingPolicy {
+        get { state.withValue { $0.sequencingPolicy } }
+        set { state.withValue { $0.sequencingPolicy = newValue } }
+    }
+
+    public typealias PropertyStub = Given
+    public typealias MethodStub = Given
+    public typealias SubscriptStub = Given
+
+    /// Convenience method - call setupMock() to extend debug information when failure occurs
+    public func setupMock(file: StaticString = #filePath, line: UInt = #line) {
+        state.withValue { state in
+            state.file = file
+            state.line = line
+        }
+    }
+
+    /// Clear mock internals. You can specify what to reset (invocations aka verify, givens or performs) or leave it empty to clear all mock internals
+    public func resetMock(_ scopes: MockScope...) {
+        let scopes: [MockScope] = scopes.isEmpty ? [.invocation, .given, .perform] : scopes
+        state.withValue { state in
+            if scopes.contains(.invocation) { state.invocations = [] }
+            if scopes.contains(.given) { state.methodReturnValues = [] }
+            if scopes.contains(.perform) { state.methodPerformValues = [] }
+        }
+    }
+
+
+
+
+
+    open func store(_ item: Item) -> Bool {
+        addInvocation(.m_store__item(Parameter<Item>.value(`item`)))
+		let perform = methodPerformValue(.m_store__item(Parameter<Item>.value(`item`))) as? (Item) -> Void
+		perform?(`item`)
+		var __value: Bool
+		do {
+		    __value = try methodReturnValue(.m_store__item(Parameter<Item>.value(`item`))).casted()
+		} catch {
+			onFatalFailure("Stub return value not specified for store(_ item: Item). Use given")
+			Failure("Stub return value not specified for store(_ item: Item). Use given")
+		}
+		return __value
+    }
+
+
+    fileprivate enum MethodType {
+        case m_store__item(Parameter<Item>)
+
+        static func compareParameters(lhs: MethodType, rhs: MethodType, matcher: Matcher) -> Matcher.ComparisonResult {
+            switch (lhs, rhs) {
+            case (.m_store__item(let lhsItem), .m_store__item(let rhsItem)):
+				var results: [Matcher.ParameterComparisonResult] = []
+				results.append(Matcher.ParameterComparisonResult(Parameter.compare(lhs: lhsItem, rhs: rhsItem, with: matcher), lhsItem, rhsItem, "_ item"))
+				return Matcher.ComparisonResult(results)
+            }
+        }
+
+        func intValue() -> Int {
+            switch self {
+            case let .m_store__item(p0): return p0.intValue
+            }
+        }
+        func assertionName() -> String {
+            switch self {
+            case .m_store__item: return ".store(_:)"
+            }
+        }
+    }
+
+    open class Given: StubbedMethod {
+        fileprivate var method: MethodType
+
+        private init(method: MethodType, products: [StubProduct]) {
+            self.method = method
+            super.init(products)
+        }
+
+
+        public static func store(_ item: Parameter<Item>, willReturn: Bool...) -> MethodStub {
+            return Given(method: .m_store__item(`item`), products: willReturn.map({ StubProduct.return($0 as Any) }))
+        }
+        public static func store(_ item: Parameter<Item>, willProduce: (Stubber<Bool>) -> Void) -> MethodStub {
+            let willReturn: [Bool] = []
+			let given: Given = { return Given(method: .m_store__item(`item`), products: willReturn.map({ StubProduct.return($0 as Any) })) }()
+			let stubber = given.stub(for: (Bool).self)
+			willProduce(stubber)
+			return given
+        }
+    }
+
+    public struct Verify {
+        fileprivate var method: MethodType
+
+        public static func store(_ item: Parameter<Item>) -> Verify { return Verify(method: .m_store__item(`item`))}
+    }
+
+    public struct Perform {
+        fileprivate var method: MethodType
+        var performs: Any
+
+        public static func store(_ item: Parameter<Item>, perform: @escaping (Item) -> Void) -> Perform {
+            return Perform(method: .m_store__item(`item`), performs: perform)
+        }
+    }
+
+    public func given(_ method: Given) {
+        state.withValue { $0.methodReturnValues.append(method) }
+    }
+
+    public func perform(_ method: Perform) {
+        state.withValue { state in
+            state.methodPerformValues.append(method)
+            state.methodPerformValues.sort { $0.method.intValue() < $1.method.intValue() }
+        }
+    }
+
+    public func verify(_ method: Verify, count: Count = Count.moreOrEqual(to: 1), file: StaticString = #filePath, line: UInt = #line) {
+        let fullMatches = matchingCalls(method, file: file, line: line)
+        let success = count.matches(fullMatches)
+        let assertionName = method.method.assertionName()
+        let feedback: String = {
+            guard !success else { return "" }
+            let (invocations, matcher) = state.withValue { ($0.invocations, $0.matcher) }
+            return Utils.closestCallsMessage(
+                for: invocations.map { invocation in
+                    matcher.set(file: file, line: line)
+                    defer { matcher.clearFileAndLine() }
+                    return MethodType.compareParameters(lhs: invocation, rhs: method.method, matcher: matcher)
+                },
+                name: assertionName
+            )
+        }()
+        MockyAssert(success, "Expected: \(count) invocations of `\(assertionName)`, but was: \(fullMatches).\(feedback)", file: file, line: line)
+    }
+
+    private func addInvocation(_ call: MethodType) {
+        state.withValue { $0.invocations.append(call) }
+    }
+    /// Parameters are matched outside the lock (matchers may run user closures);
+    /// the matching stub is then picked and advanced under it.
+    private func methodReturnValue(_ method: MethodType) throws -> StubProduct {
+        let (candidates, matcher, stubbingPolicy, file, line) = state.withValue { state in
+            (state.sequencingPolicy.sorted(state.methodReturnValues, by: { $0.method.intValue() > $1.method.intValue() }).filter { $0.isValid }, state.matcher, state.stubbingPolicy, state.file, state.line)
+        }
+        matcher.set(file: file, line: line)
+        defer { matcher.clearFileAndLine() }
+        for candidate in candidates where MethodType.compareParameters(lhs: candidate.method, rhs: method, matcher: matcher).isFullMatch {
+            let product = state.withValue { _ in candidate.isValid ? candidate.getProduct(policy: stubbingPolicy) : nil }
+            if let product { return product }
+        }
+        throw MockError.notStubbed
+    }
+    private func methodPerformValue(_ method: MethodType) -> Any? {
+        let (performs, matcher, file, line) = state.withValue { ($0.methodPerformValues, $0.matcher, $0.file, $0.line) }
+        matcher.set(file: file, line: line)
+        defer { matcher.clearFileAndLine() }
+        return performs.reversed().first { MethodType.compareParameters(lhs: $0.method, rhs: method, matcher: matcher).isFullMatch }?.performs
+    }
+    private func matchingCalls(_ method: MethodType, file: StaticString?, line: UInt?) -> [MethodType] {
+        let (invocations, matcher, mockFile, mockLine) = state.withValue { ($0.invocations, $0.matcher, $0.file, $0.line) }
+        matcher.set(file: file ?? mockFile, line: line ?? mockLine)
+        defer { matcher.clearFileAndLine() }
+        return invocations.filter { MethodType.compareParameters(lhs: $0, rhs: method, matcher: matcher).isFullMatch }
+    }
+    private func matchingCalls(_ method: Verify, file: StaticString?, line: UInt?) -> Int {
+        return matchingCalls(method.method, file: file, line: line).count
+    }
+    private func givenGetterValue<Value>(_ method: MethodType, _ message: String) -> Value {
+        do {
+            return try methodReturnValue(method).casted()
+        } catch {
+            onFatalFailure(message)
+            Failure(message)
+        }
+    }
+    private func optionalGivenGetterValue<Value>(_ method: MethodType, _ message: String) -> Value? {
+        do {
+            return try methodReturnValue(method).casted()
+        } catch {
+            return nil
+        }
+    }
+    private func onFatalFailure(_ message: String) {
+        let (file, line) = state.withValue { ($0.file, $0.line) }
+        guard let file, let line else { return } // Let if fail if cannot handle gratefully
+        SwiftyMockyTestObserver.handleFatalError(message: message, file: file, line: line)
+    }
+}
+
+// MARK: - Mapable
+
+open class MapableMock<Input, Output>: Mapable, Mock {
+    public init(sequencing sequencingPolicy: SequencingPolicy = .lastWrittenResolvedFirst, stubbing stubbingPolicy: StubbingPolicy = .wrap, file: StaticString = #filePath, line: UInt = #line) {
+        SwiftyMockyTestObserver.setup()
+        state.withValue { state in
+            state.sequencingPolicy = sequencingPolicy
+            state.stubbingPolicy = stubbingPolicy
+            state.file = file
+            state.line = line
+        }
+    }
+
+    /// [Internal] All mutable mock state. Only reachable through `state`, which is lock-protected.
+    private struct MockState {
+        var matcher: Matcher = Matcher.default
+        var stubbingPolicy: StubbingPolicy = .wrap
+        var sequencingPolicy: SequencingPolicy = .lastWrittenResolvedFirst
+        var invocations: [MethodType] = []
+        var methodReturnValues: [Given] = []
+        var methodPerformValues: [Perform] = []
+        var file: StaticString?
+        var line: UInt?
+    }
+    private let state = LockedValue(MockState())
+
+    var matcher: Matcher {
+        get { state.withValue { $0.matcher } }
+        set { state.withValue { $0.matcher = newValue } }
+    }
+    var stubbingPolicy: StubbingPolicy {
+        get { state.withValue { $0.stubbingPolicy } }
+        set { state.withValue { $0.stubbingPolicy = newValue } }
+    }
+    var sequencingPolicy: SequencingPolicy {
+        get { state.withValue { $0.sequencingPolicy } }
+        set { state.withValue { $0.sequencingPolicy = newValue } }
+    }
+
+    public typealias PropertyStub = Given
+    public typealias MethodStub = Given
+    public typealias SubscriptStub = Given
+
+    /// Convenience method - call setupMock() to extend debug information when failure occurs
+    public func setupMock(file: StaticString = #filePath, line: UInt = #line) {
+        state.withValue { state in
+            state.file = file
+            state.line = line
+        }
+    }
+
+    /// Clear mock internals. You can specify what to reset (invocations aka verify, givens or performs) or leave it empty to clear all mock internals
+    public func resetMock(_ scopes: MockScope...) {
+        let scopes: [MockScope] = scopes.isEmpty ? [.invocation, .given, .perform] : scopes
+        state.withValue { state in
+            if scopes.contains(.invocation) { state.invocations = [] }
+            if scopes.contains(.given) { state.methodReturnValues = [] }
+            if scopes.contains(.perform) { state.methodPerformValues = [] }
+        }
+    }
+
+
+
+
+
+    open func map(_ input: Input) -> Output {
+        addInvocation(.m_map__input(Parameter<Input>.value(`input`)))
+		let perform = methodPerformValue(.m_map__input(Parameter<Input>.value(`input`))) as? (Input) -> Void
+		perform?(`input`)
+		var __value: Output
+		do {
+		    __value = try methodReturnValue(.m_map__input(Parameter<Input>.value(`input`))).casted()
+		} catch {
+			onFatalFailure("Stub return value not specified for map(_ input: Input). Use given")
+			Failure("Stub return value not specified for map(_ input: Input). Use given")
+		}
+		return __value
+    }
+
+
+    fileprivate enum MethodType {
+        case m_map__input(Parameter<Input>)
+
+        static func compareParameters(lhs: MethodType, rhs: MethodType, matcher: Matcher) -> Matcher.ComparisonResult {
+            switch (lhs, rhs) {
+            case (.m_map__input(let lhsInput), .m_map__input(let rhsInput)):
+				var results: [Matcher.ParameterComparisonResult] = []
+				results.append(Matcher.ParameterComparisonResult(Parameter.compare(lhs: lhsInput, rhs: rhsInput, with: matcher), lhsInput, rhsInput, "_ input"))
+				return Matcher.ComparisonResult(results)
+            }
+        }
+
+        func intValue() -> Int {
+            switch self {
+            case let .m_map__input(p0): return p0.intValue
+            }
+        }
+        func assertionName() -> String {
+            switch self {
+            case .m_map__input: return ".map(_:)"
+            }
+        }
+    }
+
+    open class Given: StubbedMethod {
+        fileprivate var method: MethodType
+
+        private init(method: MethodType, products: [StubProduct]) {
+            self.method = method
+            super.init(products)
+        }
+
+
+        public static func map(_ input: Parameter<Input>, willReturn: Output...) -> MethodStub {
+            return Given(method: .m_map__input(`input`), products: willReturn.map({ StubProduct.return($0 as Any) }))
+        }
+        public static func map(_ input: Parameter<Input>, willProduce: (Stubber<Output>) -> Void) -> MethodStub {
+            let willReturn: [Output] = []
+			let given: Given = { return Given(method: .m_map__input(`input`), products: willReturn.map({ StubProduct.return($0 as Any) })) }()
+			let stubber = given.stub(for: (Output).self)
+			willProduce(stubber)
+			return given
+        }
+    }
+
+    public struct Verify {
+        fileprivate var method: MethodType
+
+        public static func map(_ input: Parameter<Input>) -> Verify { return Verify(method: .m_map__input(`input`))}
+    }
+
+    public struct Perform {
+        fileprivate var method: MethodType
+        var performs: Any
+
+        public static func map(_ input: Parameter<Input>, perform: @escaping (Input) -> Void) -> Perform {
+            return Perform(method: .m_map__input(`input`), performs: perform)
         }
     }
 

@@ -12,11 +12,9 @@
     guard let aProtocol = autoMockable ? type : protocolToDecorate else { continue }
     mockedCount += 1
 
-    let associatedTypes: [String]? = Helpers.extractAssociatedTypes(from: aProtocol)
     let attributes: String = Helpers.extractAttributes(from: type.attributes)
-    let typeAliases: [String] = Helpers.extractTypealiases(from: aProtocol)
-    let genericTypesModifier: String = Helpers.extractGenericTypesModifier(associatedTypes)
-    let genericTypesConstraints: String = Helpers.extractGenericTypesConstraints(associatedTypes)
+    let genericClause = Helpers.genericClause(for: aProtocol)
+    let typeAliases: [String] = Helpers.extractTypealiases(from: aProtocol) + (autoMockable ? genericClause.typealiases : [])
     let allSubscripts = aProtocol.allSubscripts
     let allVariables = uniques(variables: aProtocol.allVariables.filter({ !$0.isStatic }))
     let containsVariables = !allVariables.isEmpty
@@ -36,7 +34,7 @@
 <%_ if autoMockable { -%>
 // MARK: - <%= type.name %>
 <%= attributes %>
-<%= accessModifier %> class <%= type.name %><%= mockTypeName %><%= genericTypesModifier %>:<%= inheritFromNSObject ? " NSObject," : "" %> <%= type.name %>, Mock<%= conformsToStaticMock ? ", StaticMock" : "" %><%= isSendable ? ", @unchecked Sendable" : "" %><%= genericTypesConstraints %> {
+<%= accessModifier %> class <%= type.name %><%= mockTypeName %><%= genericClause.declaration %>:<%= inheritFromNSObject ? " NSObject," : "" %> <%= type.name %>, Mock<%= conformsToStaticMock ? ", StaticMock" : "" %><%= isSendable ? ", @unchecked Sendable" : "" %><%= genericClause.whereClause %> {
     public init(sequencing sequencingPolicy: SequencingPolicy = .lastWrittenResolvedFirst, stubbing stubbingPolicy: StubbingPolicy = .wrap, file: StaticString = #filePath, line: UInt = #line) {
         SwiftyMockyTestObserver.setup()
         <%_ if inheritFromNSObject { -%>
@@ -173,9 +171,9 @@
     <%_ MethodWrapper.clear() -%>
     <%_ SubscriptWrapper.clear() -%>
     <%_ if autoMockable { -%>
-    <%_ Current.selfType = "\(type.name)\(mockTypeName)\(genericTypesModifier)" -%>
+    <%_ Current.selfType = "\(type.name)\(mockTypeName)\(genericClause.usage)" -%>
     <%_ } else { %>
-    <%_ Current.selfType = "\(type.name)\(mockTypeName)\(genericTypesModifier)" -%>
+    <%_ Current.selfType = "\(type.name)\(mockTypeName)\(genericClause.usage)" -%>
     <%_ } %>
     <%_ let wrappedSubscripts = allSubscripts.map(wrapSubscript) -%>
     <%_ let wrappedMethods = allMethods.map(wrapMethod).filter({ $0.wrappedInMethodType() }) -%>

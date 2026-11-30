@@ -65,3 +65,29 @@ protocol ProtocolWithMethodsWithGenericReturnTypeThatThrows: AutoMockable {
         per aggregationUnit: String?
     ) throws -> [(date: String?, value: Type)]
 }
+
+// MARK: - Associated types without annotations
+
+//sourcery: AutoMockable
+public protocol FetchUseCaseSpec<Payload>: Sendable {
+    associatedtype Payload: Decodable & Equatable & Sendable
+
+    var value: Payload? { get }
+
+    func fetch() async throws
+}
+
+//sourcery: AutoMockable
+public protocol Mapable<Input, Output> {
+    associatedtype Input
+    associatedtype Output
+
+    func map(_ input: Input) -> Output
+}
+
+//sourcery: AutoMockable
+protocol ItemStoring {
+    associatedtype Item: Hashable
+
+    func store(_ item: Item) -> Bool
+}

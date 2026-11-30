@@ -37,7 +37,7 @@ Support for stubbing protocol members:
     - [x] optional
     - [x] implicitly unwrapped optional
 - [x] stubbing subscripts - **for generic subscripts manual annotation needed**
-- [x] handling associated types - **done by annotations**
+- [x] handling associated types (including primary associated types) - read from the declaration, annotations optional
 - [x] handling conformances in associated types
 - [x] wrapping method attributes as Parameter
     - [x] basic types
