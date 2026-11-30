@@ -16,7 +16,7 @@
     <a title="CHANGELOG  Reference"></a>
     <header>
       <div class="content-wrapper">
-        <p><a href="index.html">SwiftyMocky 4.4.0 Docs</a> (85% documented)</p>
+        <p><a href="index.html">SwiftyMocky 4.4.1 Docs</a> (85% documented)</p>
         <p class="header-right"><a href="https://github.com/PlayRhyba/SwiftyMocky"><img src="img/gh.png" alt="GitHub"/>View on GitHub</a></p>
         <div class="header-right">
           <form role="search" action="search.json">
@@ -298,6 +298,13 @@
 <p>All changes to SwiftyMocky project will be documented in this file.</p>
 
 <hr>
+<h2 id='strong-4-4-1-strong-2026' class='heading'><strong>4.4.1</strong> / 2026</h2>
+<h4 id='added' class='heading'>Added:</h4>
+
+<ul>
+<li>Protocols with associated types are mocked without annotations: generic parameters and their constraints are read from the declaration. Primary associated types (<code>protocol Mapable&lt;Input, Output&gt;</code>) come first, in their declared order, so <code>protocol FetchUseCaseSpec&lt;Payload&gt;: Sendable { associatedtype Payload: Decodable &amp; Equatable &amp; Sendable }</code> produces <code>public final class FetchUseCaseSpecMock&lt;Payload: Decodable &amp; Equatable &amp; Sendable&gt;: FetchUseCaseSpec, Mock, @unchecked Sendable</code>. Associated types inherited from parent protocols are included; <code>where Entity: P</code> adds a constraint and <code>where Entity == X</code> adds <code>typealias Entity = X</code> to the mock</li>
+<li><code>associatedtype</code> annotations still take precedence and generate the same code as before</li>
+</ul>
 <h2 id='strong-4-4-0-strong-2026' class='heading'><strong>4.4.0</strong> / 2026</h2>
 <h4 id='changed' class='heading'>Changed:</h4>
 

@@ -1,4 +1,4 @@
-# SwiftyMocky 4.4.0
+# SwiftyMocky 4.4.1
 
 # ![logo][logo]
 
@@ -45,7 +45,12 @@ The idea of **SwiftyMocky** is to automatically mock Swift protocols and protoco
 
 <a name="current-version"></a>
 
-## Version 4.4.0
+## Version 4.4.1
+
+**New in 4.4.1:**
+- **Protocols with associated types no longer need annotations.** Generic parameters and their constraints are read from the declaration, including primary associated types, so `protocol FetchUseCaseSpec<Payload>: Sendable { associatedtype Payload: Decodable & Equatable & Sendable }` gets `public final class FetchUseCaseSpecMock<Payload: Decodable & Equatable & Sendable>`, and `protocol Mapable<Input, Output>` gets `MapableMock<Input, Output>`. See [Handling Generics][link-guides-generics].
+- Associated types inherited from a parent protocol are handled too: `where Entity: P` adds a constraint, and `where Entity == X` adds `typealias Entity = X` to the mock.
+- Existing `//sourcery: associatedtype` annotations still take precedence and generate the same code as before.
 
 **New in 4.4.0** (CLI only; the mocking library and generated mocks are unchanged):
 - The CLI no longer depends on unmaintained packages: ShellOut, Chalk and Commander are replaced by a small `Foundation.Process` helper, built-in terminal styling and Apple's [swift-argument-parser](https://github.com/apple/swift-argument-parser).
@@ -98,7 +103,7 @@ Add **SwiftyMocky** to you **Package.swift** dependencies:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/PlayRhyba/SwiftyMocky", from: "4.4.0"),
+    .package(url: "https://github.com/PlayRhyba/SwiftyMocky", from: "4.4.1"),
 ]
 ```
 
@@ -364,27 +369,28 @@ SwiftyMocky is available under the MIT license. See the [LICENSE][link-license] 
 
 <!-- Links -->
 
-[link-guides-installation]: https://rawcdn.githack.com/PlayRhyba/SwiftyMocky/4.4.0/docs/setup-in-project.html
-[link-guides-contents]: https://rawcdn.githack.com/PlayRhyba/SwiftyMocky/4.4.0/docs/contents.html
-[link-guides-examples]: https://rawcdn.githack.com/PlayRhyba/SwiftyMocky/4.4.0/docs/examples.html
-[link-changelog]: https://rawcdn.githack.com/PlayRhyba/SwiftyMocky/4.4.0/docs/changelog.html
+[link-guides-installation]: https://rawcdn.githack.com/PlayRhyba/SwiftyMocky/4.4.1/docs/setup-in-project.html
+[link-guides-contents]: https://rawcdn.githack.com/PlayRhyba/SwiftyMocky/4.4.1/docs/contents.html
+[link-guides-examples]: https://rawcdn.githack.com/PlayRhyba/SwiftyMocky/4.4.1/docs/examples.html
+[link-guides-generics]: https://rawcdn.githack.com/PlayRhyba/SwiftyMocky/4.4.1/docs/handling-generics.html
+[link-changelog]: https://rawcdn.githack.com/PlayRhyba/SwiftyMocky/4.4.1/docs/changelog.html
 
-[link-guides-cli]: https://rawcdn.githack.com/PlayRhyba/SwiftyMocky/4.4.0/docs/command-line-interface.html
-[link-guides-cli-migration]: https://rawcdn.githack.com/PlayRhyba/SwiftyMocky/4.4.0/docs/command-line-interface.html#migration
-[link-guides-cli-legacy]: https://rawcdn.githack.com/PlayRhyba/SwiftyMocky/4.4.0/docs/legacy.html
-[link-guides-cli-generate]: https://rawcdn.githack.com/PlayRhyba/SwiftyMocky/4.4.0/docs/command-line-interface.html#generate
-[link-guides-mockfile]: https://rawcdn.githack.com/PlayRhyba/SwiftyMocky/4.4.0/docs/mockfile.html
+[link-guides-cli]: https://rawcdn.githack.com/PlayRhyba/SwiftyMocky/4.4.1/docs/command-line-interface.html
+[link-guides-cli-migration]: https://rawcdn.githack.com/PlayRhyba/SwiftyMocky/4.4.1/docs/command-line-interface.html#migration
+[link-guides-cli-legacy]: https://rawcdn.githack.com/PlayRhyba/SwiftyMocky/4.4.1/docs/legacy.html
+[link-guides-cli-generate]: https://rawcdn.githack.com/PlayRhyba/SwiftyMocky/4.4.1/docs/command-line-interface.html#generate
+[link-guides-mockfile]: https://rawcdn.githack.com/PlayRhyba/SwiftyMocky/4.4.1/docs/mockfile.html
 
 <!-- Links based on tag -->
 
-[link-docs]: https://rawcdn.githack.com/PlayRhyba/SwiftyMocky/4.4.0/docs/index.html
-[link-docs-features]: https://rawcdn.githack.com/PlayRhyba/SwiftyMocky/4.4.0/docs/supported-features.html
-[link-docs-installation]: https://rawcdn.githack.com/PlayRhyba/SwiftyMocky/4.4.0/docs/installation.html
-[link-docs-setup]: https://rawcdn.githack.com/PlayRhyba/SwiftyMocky/4.4.0/docs/setup-in-project.html
+[link-docs]: https://rawcdn.githack.com/PlayRhyba/SwiftyMocky/4.4.1/docs/index.html
+[link-docs-features]: https://rawcdn.githack.com/PlayRhyba/SwiftyMocky/4.4.1/docs/supported-features.html
+[link-docs-installation]: https://rawcdn.githack.com/PlayRhyba/SwiftyMocky/4.4.1/docs/installation.html
+[link-docs-setup]: https://rawcdn.githack.com/PlayRhyba/SwiftyMocky/4.4.1/docs/setup-in-project.html
 
 <!-- Assets -->
 
-[logo]: https://raw.githubusercontent.com/PlayRhyba/SwiftyMocky/4.4.0/icon.png
+[logo]: https://raw.githubusercontent.com/PlayRhyba/SwiftyMocky/4.4.1/icon.png
 [example-watcher]: https://raw.githubusercontent.com/PlayRhyba/SwiftyMocky/3.2.0/guides/assets/example-watcher.gif "Example - generation"
 [example-given]: https://raw.githubusercontent.com/PlayRhyba/SwiftyMocky/3.2.0/guides/assets/example-given.gif "Example - given"
 [example-verify]: https://raw.githubusercontent.com/PlayRhyba/SwiftyMocky/3.2.0/guides/assets/example-verify.gif "Example - verify"

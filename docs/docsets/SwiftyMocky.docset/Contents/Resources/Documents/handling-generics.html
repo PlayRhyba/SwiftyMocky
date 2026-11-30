@@ -16,7 +16,7 @@
     <a title="Handling Generics  Reference"></a>
     <header>
       <div class="content-wrapper">
-        <p><a href="index.html">SwiftyMocky 4.4.0 Docs</a> (85% documented)</p>
+        <p><a href="index.html">SwiftyMocky 4.4.1 Docs</a> (85% documented)</p>
         <p class="header-right"><a href="https://github.com/PlayRhyba/SwiftyMocky"><img src="img/gh.png" alt="GitHub"/>View on GitHub</a></p>
         <div class="header-right">
           <form role="search" action="search.json">
@@ -300,7 +300,7 @@
 
 <p>We support generic constrained methods in protocols definition, so something like below:</p>
 <pre class="highlight swift"><code><span class="c1">//sourcery: AutoMockable</span>
-<span class="kd">public</span> <span class="kd">protocol</span> <span class="kt">HistorySectionMapperType</span><span class="p">:</span> <span class="kd">class</span> <span class="p">{</span>
+<span class="kd">public</span> <span class="kd">protocol</span> <span class="kt">HistorySectionMapperType</span><span class="p">:</span> <span class="kt">AnyObject</span> <span class="p">{</span>
     <span class="kd">func</span> <span class="n">map</span><span class="o">&lt;</span><span class="kt">T</span><span class="p">:</span> <span class="kt">DateSortable</span><span class="o">&gt;</span><span class="p">(</span><span class="n">_</span> <span class="nv">items</span><span class="p">:</span> <span class="p">[</span><span class="kt">T</span><span class="p">])</span> <span class="o">-&gt;</span>  <span class="p">[(</span><span class="nv">key</span><span class="p">:</span> <span class="kt">String</span><span class="p">,</span> <span class="nv">items</span><span class="p">:</span> <span class="p">[</span><span class="kt">T</span><span class="p">])]</span>
 <span class="p">}</span>
 </code></pre>
@@ -319,7 +319,7 @@
 
 <p>We support generic subscript, but for now they need to annotated manually, like below:</p>
 <pre class="highlight swift"><code><span class="c1">//sourcery: AutoMockable</span>
-<span class="kd">public</span> <span class="kd">protocol</span> <span class="kt">ProtocolWithGenericSubscript</span><span class="p">:</span> <span class="kd">class</span> <span class="p">{</span>
+<span class="kd">public</span> <span class="kd">protocol</span> <span class="kt">ProtocolWithGenericSubscript</span><span class="p">:</span> <span class="kt">AnyObject</span> <span class="p">{</span>
     <span class="c1">//sourcery: associatedtype = "T: Sequence"</span>
     <span class="kd">subscript</span><span class="o">&lt;</span><span class="kt">T</span><span class="p">:</span> <span class="kt">Sequence</span><span class="o">&gt;</span><span class="p">(</span><span class="n">_</span> <span class="nv">items</span><span class="p">:</span> <span class="p">[</span><span class="kt">T</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kt">Int</span> <span class="k">where</span> <span class="kt">T</span><span class="o">.</span><span class="kt">Element</span><span class="p">:</span> <span class="kt">Equatable</span> <span class="p">{</span> <span class="k">get</span> <span class="k">set</span> <span class="p">}</span>
 <span class="p">}</span>
@@ -330,7 +330,48 @@
 <p>Please have in mind, that generic methods are problematic in a lot of cases, so you could experience. They generally match the ones of generic method above.</p>
 <h2 id='protocols-with-associated-types' class='heading'>Protocols with associated types</h2>
 
-<p>We are also supporting protocols with associated types (mock will be generated as generic class), but that requires some aditional manuall annotations:</p>
+<p>Protocols with associated types are mocked as generic classes, with one generic parameter per associated type. No annotations are needed: the generic parameters and their constraints come from the protocol declaration. Primary associated types come first, in the order they are listed in <code>protocol P&lt;A, B&gt;</code>; the other associated types follow in declaration order.</p>
+<pre class="highlight swift"><code><span class="c1">//sourcery: AutoMockable</span>
+<span class="kd">public</span> <span class="kd">protocol</span> <span class="kt">FetchUseCaseSpec</span><span class="o">&lt;</span><span class="kt">Payload</span><span class="o">&gt;</span><span class="p">:</span> <span class="kt">Sendable</span> <span class="p">{</span>
+    <span class="kd">associatedtype</span> <span class="kt">Payload</span><span class="p">:</span> <span class="kt">Decodable</span> <span class="o">&amp;</span> <span class="kt">Equatable</span> <span class="o">&amp;</span> <span class="kt">Sendable</span>
+
+    <span class="k">var</span> <span class="nv">value</span><span class="p">:</span> <span class="kt">Payload</span><span class="p">?</span> <span class="p">{</span> <span class="k">get</span> <span class="p">}</span>
+
+    <span class="kd">func</span> <span class="nf">fetch</span><span class="p">()</span> <span class="k">async</span> <span class="k">throws</span>
+<span class="p">}</span>
+
+<span class="c1">//sourcery: AutoMockable</span>
+<span class="kd">public</span> <span class="kd">protocol</span> <span class="kt">Mapable</span><span class="o">&lt;</span><span class="kt">Input</span><span class="p">,</span> <span class="kt">Output</span><span class="o">&gt;</span> <span class="p">{</span>
+    <span class="kd">associatedtype</span> <span class="kt">Input</span>
+    <span class="kd">associatedtype</span> <span class="kt">Output</span>
+
+    <span class="kd">func</span> <span class="nf">map</span><span class="p">(</span><span class="n">_</span> <span class="nv">input</span><span class="p">:</span> <span class="kt">Input</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kt">Output</span>
+<span class="p">}</span>
+
+<span class="c1">//sourcery: AutoMockable</span>
+<span class="kd">protocol</span> <span class="kt">ProtocolWithWhereAfterDefinition</span> <span class="p">{</span>
+    <span class="kd">associatedtype</span> <span class="kt">T</span><span class="p">:</span> <span class="kt">Sequence</span> <span class="k">where</span> <span class="kt">T</span><span class="o">.</span><span class="kt">Element</span><span class="p">:</span> <span class="kt">Equatable</span>
+
+    <span class="kd">func</span> <span class="nf">methodWithType</span><span class="p">(</span><span class="nv">t</span><span class="p">:</span> <span class="kt">T</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kt">Bool</span>
+<span class="p">}</span>
+</code></pre>
+
+<p>Definitions above will produce:</p>
+<pre class="highlight swift"><code><span class="kd">public</span> <span class="kd">final</span> <span class="kd">class</span> <span class="kt">FetchUseCaseSpecMock</span><span class="o">&lt;</span><span class="kt">Payload</span><span class="p">:</span> <span class="kt">Decodable</span> <span class="o">&amp;</span> <span class="kt">Equatable</span> <span class="o">&amp;</span> <span class="kt">Sendable</span><span class="o">&gt;</span><span class="p">:</span> <span class="kt">FetchUseCaseSpec</span><span class="p">,</span> <span class="kt">Mock</span><span class="p">,</span> <span class="kd">@unchecked</span> <span class="kt">Sendable</span> <span class="p">{</span>
+<span class="kd">open</span> <span class="kd">class</span> <span class="kt">MapableMock</span><span class="o">&lt;</span><span class="kt">Input</span><span class="p">,</span> <span class="kt">Output</span><span class="o">&gt;</span><span class="p">:</span> <span class="kt">Mapable</span><span class="p">,</span> <span class="kt">Mock</span> <span class="p">{</span>
+<span class="kd">open</span> <span class="kd">class</span> <span class="kt">ProtocolWithWhereAfterDefinitionMock</span><span class="o">&lt;</span><span class="kt">T</span><span class="p">:</span> <span class="kt">Sequence</span><span class="o">&gt;</span><span class="p">:</span> <span class="kt">ProtocolWithWhereAfterDefinition</span><span class="p">,</span> <span class="kt">Mock</span> <span class="k">where</span> <span class="kt">T</span><span class="o">.</span><span class="kt">Element</span><span class="p">:</span> <span class="kt">Equatable</span> <span class="p">{</span>
+</code></pre>
+
+<p>Use them with concrete types, like <code>MapableMock&lt;Int, String&gt;()</code>.</p>
+
+<p>Associated types inherited from another protocol are handled too. Constraints that the protocol adds (<code>protocol P: Repository where Entity: EntityProtocol</code>) become constraints of the generic parameter, and associated types fixed to a concrete type (<code>where Entity == SomeObject</code>) become a <code>typealias</code> in the mock instead of a generic parameter.</p>
+
+<blockquote>
+<p>Generic classes cannot have static stored properties, so protocols with associated types <strong>and</strong> static members cannot be mocked.</p>
+</blockquote>
+<h3 id='overriding-with-annotations' class='heading'>Overriding with annotations</h3>
+
+<p>You can still declare the generic parameters explicitly with <code>associatedtype</code> annotations. When present, they replace what is read from the declaration:</p>
 <pre class="highlight swift"><code><span class="c1">//sourcery: AutoMockable</span>
 <span class="c1">//sourcery: associatedtype = "T1: Sequence"</span>
 <span class="c1">//sourcery: associatedtype = "T2: Comparable, EmptyProtocol"</span>
@@ -343,20 +384,15 @@
 </code></pre>
 
 <p>Definition above will produce:</p>
-<pre class="highlight swift"><code><span class="kd">class</span> <span class="kt">AVeryAssociatedProtocolMock</span><span class="o">&lt;</span><span class="kt">TypeT1</span><span class="p">,</span><span class="kt">TypeT2</span><span class="o">&gt;</span><span class="p">:</span> <span class="kt">AVeryAssociatedProtocol</span><span class="p">,</span> <span class="kt">Mock</span> <span class="k">where</span> <span class="kt">TypeT1</span><span class="p">:</span> <span class="kt">Sequence</span><span class="p">,</span> <span class="kt">TypeT2</span><span class="p">:</span> <span class="kt">Comparable</span><span class="p">,</span> <span class="kt">TypeT2</span><span class="p">:</span> <span class="kt">EmptyProtocol</span> <span class="p">{</span>
-
-    <span class="kd">typealias</span> <span class="kt">T1</span> <span class="o">=</span> <span class="kt">TypeT1</span>
-    <span class="kd">typealias</span> <span class="kt">T2</span> <span class="o">=</span> <span class="kt">TypeT2</span>
-
-<span class="c1">// ...</span>
+<pre class="highlight swift"><code><span class="kd">open</span> <span class="kd">class</span> <span class="kt">AVeryAssociatedProtocolMock</span><span class="o">&lt;</span><span class="kt">T1</span><span class="p">,</span><span class="kt">T2</span><span class="o">&gt;</span><span class="p">:</span> <span class="kt">AVeryAssociatedProtocol</span><span class="p">,</span> <span class="kt">Mock</span> <span class="k">where</span> <span class="kt">T1</span><span class="p">:</span> <span class="kt">Sequence</span><span class="p">,</span> <span class="kt">T2</span><span class="p">:</span> <span class="kt">Comparable</span><span class="p">,</span> <span class="kt">T2</span><span class="p">:</span> <span class="kt">EmptyProtocol</span> <span class="p">{</span>
 </code></pre>
 <h2 id='generic-protocols-constrained-to-type' class='heading'>Generic Protocols constrained to type</h2>
 
-<p>In some scenarios, you might end up defining protocol &ldquo;inheriting&rdquo; from generic protocol and constraining it to some specific type. You can use <strong>typealias</strong> annotations to resolve this scenario. Consider following example:</p>
+<p>In some scenarios, you might end up defining protocol &ldquo;inheriting&rdquo; from generic protocol and constraining it to some specific type:</p>
 <pre class="highlight swift"><code><span class="kd">protocol</span> <span class="kt">SomeObjectRepository</span><span class="p">:</span> <span class="kt">Repository</span> <span class="k">where</span> <span class="kt">Entity</span> <span class="o">==</span> <span class="kt">SomeObject</span> <span class="p">{</span> <span class="p">}</span>
 
 <span class="kd">protocol</span> <span class="kt">Repository</span> <span class="p">{</span>
-    <span class="n">associatedType</span> <span class="kt">Entity</span><span class="p">:</span> <span class="kt">EntityType</span>
+    <span class="kd">associatedtype</span> <span class="kt">Entity</span><span class="p">:</span> <span class="kt">EntityType</span>
 
     <span class="kd">func</span> <span class="nf">store</span><span class="p">(</span><span class="n">_</span> <span class="nv">entity</span><span class="p">:</span> <span class="kt">Entity</span><span class="p">)</span>
     <span class="kd">func</span> <span class="nf">getEntity</span><span class="p">(</span><span class="nv">id</span><span class="p">:</span> <span class="kt">String</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kt">Entity</span>
@@ -367,13 +403,11 @@
 <span class="p">}</span>
 </code></pre>
 
-<p>In order to generate valid mock, you need to define what <code>Entity</code> is for <code>SomeObjectRepository</code>. You can do it by &ldquo;annotating&rdquo; typealias:</p>
+<p>The mock of <code>SomeObjectRepository</code> gets <code>typealias Entity = SomeObject</code> automatically. You can also set it explicitly (for example, to use a different type) with a <strong>typealias</strong> annotation:</p>
 <pre class="highlight swift"><code><span class="c1">//sourcery: AutoMockable</span>
 <span class="c1">//sourcery: typealias = "Entity = SomeObject"</span>
 <span class="kd">protocol</span> <span class="kt">SomeObjectRepository</span><span class="p">:</span> <span class="kt">Repository</span> <span class="k">where</span> <span class="kt">Entity</span> <span class="o">==</span> <span class="kt">SomeObject</span> <span class="p">{</span> <span class="p">}</span>
 </code></pre>
-
-<p>That would result in generating valid mock.</p>
 
           </section>
         </section>
